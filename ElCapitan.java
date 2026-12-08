@@ -2,21 +2,13 @@
 import java.util.Scanner;
 
 public class ElCapitan {
+    static Scanner teclado = new Scanner(System.in);
 
-    static Scanner sc = new Scanner(System.in);
-
-    // DATOS DEL ACCESO
     static final String USUARIO = "admin";
     static final String PASSWORD = "1234";
 
-    // DATOS DEL SISTEMA
-    static final int TOTAL_MESAS = 6;
-    static final int MAX_PLATILLOS = 100;
-    static final int MAX_PRODUCTOS_COMANDA = 100;
+    static final int MAX_PLATILLOS = 50;
 
-    static final double IVA = 0.16;
-
-    // DATOS DE LOS PLATILLOS
     static String[] claves = new String[MAX_PLATILLOS];
     static String[] nombres = new String[MAX_PLATILLOS];
     static String[] tipos = new String[MAX_PLATILLOS];
@@ -25,671 +17,539 @@ public class ElCapitan {
 
     static int totalPlatillos = 0;
 
-    // DATOS DE LAS MESAS
-    static boolean[] ocupadas = new boolean[TOTAL_MESAS];
+    static final int TOTAL_MESAS = 6;
+    static final int MAX_PERSONAS = 8;
+
+    static boolean[] mesasOcupadas = new boolean[TOTAL_MESAS];
     static String[] meseros = new String[TOTAL_MESAS];
-    static int[] personas = new int[TOTAL_MESAS];
+    static int[] personasMesa = new int[TOTAL_MESAS];
 
-    // DATOS DE LAS COMANDAS
-    static int[][] productosMesa =
-            new int[TOTAL_MESAS][MAX_PRODUCTOS_COMANDA];
+    static final int MAX_PRODUCTOS_COMANDA = 20;
 
-    static int[][] cantidades =
-            new int[TOTAL_MESAS][MAX_PRODUCTOS_COMANDA];
-
-    static double[][] preciosComanda =
-            new double[TOTAL_MESAS][MAX_PRODUCTOS_COMANDA];
-
+    static int[][] productosMesa = new int[TOTAL_MESAS][MAX_PRODUCTOS_COMANDA];
+    static int[][] cantidadesMesa = new int[TOTAL_MESAS][MAX_PRODUCTOS_COMANDA];
+    static double[][] preciosComanda = new double[TOTAL_MESAS][MAX_PRODUCTOS_COMANDA];
     static int[] totalProductosMesa = new int[TOTAL_MESAS];
 
-    // ESTADISTICAS
     static int cuentasCerradas = 0;
     static double ventasTotales = 0;
     static double propinasTotales = 0;
 
     public static void main(String[] args) {
+        int intentos = 0;
+        boolean acceso = false;
 
-        cargarPlatillos();
+        while (intentos < 3 && acceso == false) {
+            System.out.println("\n===== RESTAURANTE EL CAPITÁN =====");
 
-        System.out.println("==================================");
-        System.out.println("       RESTAURANTE EL CAPITAN");
-        System.out.println("==================================");
+            System.out.print("Ingresa tu usuario: ");
+            String usuario = teclado.nextLine();
 
-        if (iniciarSesion()) {
+            System.out.print("Ingresa tu contraseña: ");
+            String password = teclado.nextLine();
 
+            if (usuario.equals(USUARIO) && password.equals(PASSWORD)) {
+                acceso = true;
+                System.out.println("\nAcceso correcto.");
+            } else {
+                intentos++;
+                System.err.println("Usuario o contraseña incorrectos.");
+                System.out.println("Intentos restantes: " + (3 - intentos));
+            }
+        }
+
+        if (acceso) {
             int opcion;
-
             do {
-                System.out.println("\n========== MENU PRINCIPAL ==========");
-                System.out.println("1. Consultar menu");
-                System.out.println("2. Gestionar platillos");
-                System.out.println("3. Consultar mesas");
-                System.out.println("4. Registrar comanda");
-                System.out.println("5. Cerrar cuenta");
-                System.out.println("6. Salir");
-                System.out.print("Selecciona una opcion: ");
+                System.out.println("\n===== MENÚ PRINCIPAL =====");
+                System.out.println("1. Registrar platillo");
+                System.out.println("2. Consultar platillos");
+                System.out.println("3. Cambiar disponibilidad");
+                System.out.println("4. Consultar menú");
+                System.out.println("5. Ocupar mesa");
+                System.out.println("6. Consultar mesas y comandas");
+                System.out.println("7. Registrar comanda");
+                System.out.println("8. Salir del sistema");
+                System.out.println("9. Cerrar cuenta");
 
-                opcion = sc.nextInt();
-                sc.nextLine();
+                System.out.print("\nSelecciona una opción: ");
+                opcion = teclado.nextInt();
+                teclado.nextLine();
 
                 switch (opcion) {
-
                     case 1:
-                        mostrarMenu();
+                        registrarPlatillo();
                         break;
-
                     case 2:
-                        gestionarPlatillos();
+                        consultarPlatillos();
                         break;
-
                     case 3:
+                        cambiarDisponibilidad();
+                        break;
+                    case 4:
+                        consultarMenu();
+                        break;
+                    case 5:
+                        ocuparMesa();
+                        break;
+                    case 6:
                         consultarMesas();
                         break;
-
-                    case 4:
+                    case 7:
                         registrarComanda();
                         break;
+                    case 8:
+                        System.out.println("¿Estás seguro de que deseas salir? (S/N): ");
+                        String salir = teclado.nextLine();
 
-                    case 5:
+                        if(salir.equals("S") || salir.equals("s")) {
+                            opcion = 8;
+                        } else {
+                            opcion = 0;
+                            System.out.println("Regresando al menú principal.");
+                        }
+                        break;
+                    case 9:
                         cerrarCuenta();
                         break;
-
-                    case 6:
-                        salirSistema();
-                        break;
-
                     default:
-                        System.out.println("Opcion incorrecta.");
+                        System.err.println("Opción no válida.");
                 }
+            } while (opcion != 8);
 
-            } while (opcion != 6);
-
+            System.out.println("\n===== ESTADÍSTICAS FINALES =====");
+            System.out.println("Cuentas cerradas: " + cuentasCerradas);
+            System.out.println("Ventas totales: $" + ventasTotales);
+            System.out.println("Propinas totales: $" + propinasTotales);
+            System.out.println("\n¡Muchas gracias!");
         } else {
-            System.out.println("No se pudo ingresar al sistema.");
+            System.err.println("\nAcceso bloqueado. No puedes ingresar al sistema.");
         }
-    }
-
-    // INICIO DE SESION
-
-    public static boolean iniciarSesion() {
-
-        int intentos = 3;
-
-        while (intentos > 0) {
-
-            System.out.print("\nUsuario: ");
-            String usuario = sc.nextLine();
-
-            System.out.print("Contrasena: ");
-            String password = sc.nextLine();
-
-            if (usuario.equals(USUARIO)
-                    && password.equals(PASSWORD)) {
-
-                System.out.println("\nAcceso correcto. Bienvenido.");
-                return true;
-
-            } else {
-
-                intentos--;
-
-                System.out.println("Datos incorrectos.");
-                System.out.println("Intentos restantes: " + intentos);
-            }
-        }
-
-        return false;
-    }
-
-    // PLATILLOS DE EJEMPLO
-
-    public static void cargarPlatillos() {
-
-        agregarInicial("ENTR000001", "Papas fritas",
-                "Entradas", 55);
-
-        agregarInicial("ENTR000002", "Alitas",
-                "Entradas", 95);
-
-        agregarInicial("PLAT000001", "Hamburguesa",
-                "Platos fuertes", 120);
-
-        agregarInicial("PLAT000002", "Pizza",
-                "Platos fuertes", 150);
-
-        agregarInicial("BEBI000001", "Refresco",
-                "Bebidas", 30);
-
-        agregarInicial("BEBI000002", "Agua",
-                "Bebidas", 20);
-
-        agregarInicial("POST000001", "Pastel",
-                "Postres", 60);
-    }
-
-    public static void agregarInicial(String clave,
-                                      String nombre,
-                                      String tipo,
-                                      double precio) {
-
-        claves[totalPlatillos] = clave;
-        nombres[totalPlatillos] = nombre;
-        tipos[totalPlatillos] = tipo;
-        precios[totalPlatillos] = precio;
-        disponibles[totalPlatillos] = true;
-
-        totalPlatillos++;
-    }
-
-    // GESTION DE PLATILLOS
-
-    public static void gestionarPlatillos() {
-
-        int opcion;
-
-        do {
-            System.out.println("\n======= GESTION DE PLATILLOS =======");
-            System.out.println("1. Registrar platillo");
-            System.out.println("2. Cambiar disponibilidad");
-            System.out.println("3. Consultar todos los platillos");
-            System.out.println("4. Regresar");
-            System.out.print("Opcion: ");
-
-            opcion = sc.nextInt();
-            sc.nextLine();
-
-            switch (opcion) {
-
-                case 1:
-                    registrarPlatillo();
-                    break;
-
-                case 2:
-                    cambiarDisponibilidad();
-                    break;
-
-                case 3:
-                    mostrarMenu();
-                    break;
-
-                case 4:
-                    break;
-
-                default:
-                    System.out.println("Opcion incorrecta.");
-            }
-
-        } while (opcion != 4);
     }
 
     public static void registrarPlatillo() {
-
         if (totalPlatillos >= MAX_PLATILLOS) {
-            System.out.println("No hay espacio para mas platillos.");
-            return;
-        }
-
-        String clave;
-
-        System.out.print("\nClave de 10 caracteres: ");
-        clave = sc.nextLine();
-
-        if (!validarClave(clave)) {
-            System.out.println("La clave debe tener exactamente 10 caracteres alfanumericos.");
-            return;
-        }
-
-        if (buscarClave(clave) != -1) {
-            System.out.println("Esa clave ya esta registrada.");
-            return;
-        }
-
-        System.out.print("Nombre del platillo: ");
-        String nombre = sc.nextLine();
-
-        if (nombre.trim().isEmpty()) {
-            System.out.println("El nombre no puede estar vacio.");
-            return;
-        }
-
-        System.out.println("\nTipo de platillo:");
-        System.out.println("1. Entradas");
-        System.out.println("2. Platos fuertes");
-        System.out.println("3. Bebidas");
-        System.out.println("4. Postres");
-        System.out.print("Selecciona: ");
-
-        int opcion = sc.nextInt();
-        sc.nextLine();
-
-        String tipo;
-
-        switch (opcion) {
-
-            case 1:
-                tipo = "Entradas";
-                break;
-
-            case 2:
-                tipo = "Platos fuertes";
-                break;
-
-            case 3:
-                tipo = "Bebidas";
-                break;
-
-            case 4:
-                tipo = "Postres";
-                break;
-
-            default:
-                System.out.println("Tipo incorrecto.");
-                return;
-        }
-
-        System.out.print("Precio: $");
-        double precio = sc.nextDouble();
-        sc.nextLine();
-
-        if (precio <= 0) {
-            System.out.println("El precio debe ser mayor a cero.");
-            return;
-        }
-
-        agregarInicial(clave, nombre, tipo, precio);
-
-        System.out.println("Platillo registrado correctamente.");
-    }
-
-    public static boolean validarClave(String clave) {
-
-        if (clave.length() != 10) {
-            return false;
-        }
-
-        for (int i = 0; i < clave.length(); i++) {
-
-            char letra = clave.charAt(i);
-
-            boolean esNumero = letra >= '0' && letra <= '9';
-
-            boolean esMayuscula = letra >= 'A' && letra <= 'Z';
-
-            boolean esMinuscula = letra >= 'a' && letra <= 'z';
-
-            if (!esNumero && !esMayuscula && !esMinuscula) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    public static int buscarClave(String clave) {
-
-        for (int i = 0; i < totalPlatillos; i++) {
-
-            if (claves[i].equalsIgnoreCase(clave)) {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    public static void cambiarDisponibilidad() {
-
-        System.out.print("\nClave del platillo: ");
-        String clave = sc.nextLine();
-
-        int posicion = buscarClave(clave);
-
-        if (posicion == -1) {
-            System.out.println("Platillo no encontrado.");
-            return;
-        }
-
-        System.out.println("Platillo: " + nombres[posicion]);
-
-        if (disponibles[posicion]) {
-
-            disponibles[posicion] = false;
-            System.out.println("El platillo ahora esta AGOTADO.");
-
+            System.err.println("Ya se alcanzó el límite de platillos.");
         } else {
+            System.out.println("\n===== REGISTRAR PLATILLO =====");
 
-            disponibles[posicion] = true;
-            System.out.println("El platillo ahora esta DISPONIBLE.");
-        }
-    }
+            System.out.print("Ingresa la clave de 10 caracteres: ");
+            String clave = teclado.nextLine();
 
-    // MOSTRAR MENU POR CATEGORIAS
+            if (clave.length() != 10) {
+                System.err.println("La clave debe tener exactamente 10 caracteres.");
+            } else {
+                boolean repetida = false;
 
-    public static void mostrarMenu() {
+                for (int i = 0; i < totalPlatillos; i++) {
+                    if (claves[i].equals(clave)) {
+                        repetida = true;
+                    }
+                }
 
-        System.out.println("\n=========== MENU EL CAPITAN ===========");
+                if (repetida == true) {
+                    System.err.println("Esta clave ya esta registrada.");
+                } else {
+                    String nombre;
+                    do {
+                        System.out.print("Nombre del platillo: ");
+                        nombre = teclado.nextLine();
 
-        String[] categorias = {
-            "Entradas",
-            "Platos fuertes",
-            "Bebidas",
-            "Postres"
-        };
+                        if (nombre.trim() == "") {
+                            System.err.println("El nombre no puede estar vacio.");
+                        }
+                    } while(nombre.trim() == "");
 
-        for (int c = 0; c < categorias.length; c++) {
+                    System.out.println("\nSelecciona el tipo:");
+                    System.out.println("1. Entrada");
+                    System.out.println("2. Plato fuerte");
+                    System.out.println("3. Bebida");
+                    System.out.println("4. Postre");
 
-            System.out.println("\n--- " + categorias[c] + " ---");
+                    System.out.print("Opción: ");
+                    int opcionTipo = teclado.nextInt();
+                    teclado.nextLine();
 
-            for (int i = 0; i < totalPlatillos; i++) {
+                    String tipo = "";
 
-                if (tipos[i].equals(categorias[c])) {
+                    switch (opcionTipo) {
+                        case 1:
+                            tipo = "Entrada";
+                            break;
+                        case 2:
+                            tipo = "Plato fuerte";
+                            break;
+                        case 3:
+                            tipo = "Bebida";
+                            break;
+                        case 4:
+                            tipo = "Postre";
+                            break;
+                        default:
+                            System.err.println("Tipo no válido.");
+                    }
 
-                    System.out.print(claves[i] + " | ");
-                    System.out.print(nombres[i] + " | ");
-                    System.out.print("$" + precios[i] + " | ");
+                    if (tipo.equals("") == false) {
+                        System.out.print("Precio: $");
+                        double precio = teclado.nextDouble();
+                        teclado.nextLine();
 
-                    if (disponibles[i]) {
-                        System.out.println("Disponible");
-                    } else {
-                        System.out.println("AGOTADO");
+                        if (precio > 0) {
+                            claves[totalPlatillos] = clave;
+                            nombres[totalPlatillos] = nombre;
+                            tipos[totalPlatillos] = tipo;
+                            precios[totalPlatillos] = precio;
+                            disponibles[totalPlatillos] = true;
+                            totalPlatillos++;
+
+                            System.out.println("\nPlatillo registrado correctamente.");
+                        } else {
+                            System.err.println("El precio debe ser mayor a cero.");
+                        }
                     }
                 }
             }
         }
     }
 
-    // CONSULTAR MESAS
+    public static void consultarPlatillos() {
+        System.out.println("\n===== PLATILLOS REGISTRADOS =====");
+
+        if (totalPlatillos == 0) {
+            System.out.println("No hay platillos registrados.");
+        } else {
+            for (int i = 0; i < totalPlatillos; i++) {
+                System.out.println("\nClave: " + claves[i]);
+                System.out.println("Nombre: " + nombres[i]);
+                System.out.println("Tipo: " + tipos[i]);
+                System.out.println("Precio: $" + precios[i]);
+
+                if (disponibles[i] == true) {
+                    System.out.println("Estado: Disponible");
+                } else {
+                    System.out.println("Estado: Agotado");
+                }
+            }
+        }
+    }
+
+    public static void cambiarDisponibilidad() {
+        System.out.println("\n===== CAMBIAR DISPONIBILIDAD =====");
+
+        System.out.print("Ingresa la clave del platillo: ");
+        String clave = teclado.nextLine();
+
+        int posicion = -1;
+
+        for (int i = 0; i < totalPlatillos; i++) {
+            if (claves[i].equals(clave)) {
+                posicion = i;
+            }
+        }
+
+        if (posicion == -1) {
+            System.err.println("No se encontró el platillo.");
+        } else {
+            disponibles[posicion] = !disponibles[posicion];
+
+            if (disponibles[posicion] == true) {
+                System.out.println("El platillo ahora está disponible.");
+            } else {
+                System.out.println("El platillo ahora está agotado.");
+            }
+        }
+    }
+
+    public static void consultarMenu() {
+        System.out.println("\n========== MENU EL CAPITAN ==========");
+        System.out.println("\n----- ENTRADAS -----");
+        mostrarCategoria("Entrada");
+
+        System.out.println("\n----- PLATOS FUERTES -----");
+        mostrarCategoria("Plato fuerte");
+
+        System.out.println("\n----- BEBIDAS -----");
+        mostrarCategoria("Bebida");
+
+        System.out.println("\n----- POSTRES -----");
+        mostrarCategoria("Postre");
+    }
+
+    public static void mostrarCategoria(String categoria) {
+        boolean hayPlatillos = false;
+
+        for (int i = 0; i < totalPlatillos; i++) {
+            if (tipos[i].equals(categoria)) {
+                hayPlatillos = true;
+
+                System.out.println("\nNombre: " + nombres[i]);
+                System.out.println("Clave: " + claves[i]);
+                System.out.println("Precio: $" + precios[i]);
+
+                if (disponibles[i] == true) {
+                    System.out.println("Estado: Disponible");
+                } else {
+                    System.out.println("Estado: AGOTADO");
+                }
+            }
+        }
+
+        if (hayPlatillos == false) {
+            System.out.println("No hay platillos registrados en esta categoría.");
+        }
+    }
+
+    public static void ocuparMesa() {
+        System.out.println("\n===== OCUPAR MESA =====");
+        consultarMesas();
+
+        System.out.print("\nSelecciona el numero de mesa (1-6): ");
+        int numeroMesa = teclado.nextInt();
+        teclado.nextLine();
+
+        while (numeroMesa < 1 || numeroMesa > TOTAL_MESAS) {
+            System.err.print("Mesa no válida. Selecciona del 1 al 6: ");
+            numeroMesa = teclado.nextInt();
+            teclado.nextLine();
+        }
+
+        int posicion = numeroMesa - 1;
+
+        if (mesasOcupadas[posicion] == true) {
+            System.out.println("Esta mesa ya está ocupada.");
+        } else {
+            String mesero;
+            do {
+                System.out.print("Nombre del mesero: ");
+                mesero = teclado.nextLine();
+
+                if(mesero.trim() == "") {
+                    System.err.println("El nombre del mesero no puede estar vacío.");
+                }
+            } while(mesero.trim() == "");
+
+            System.out.print("Número de personas (1-8): ");
+            int personas = teclado.nextInt();
+            teclado.nextLine();
+
+            while (personas < 1 || personas > MAX_PERSONAS) {
+                System.err.print("Cantidad no válida. Ingresa de 1 a 8: ");
+                personas = teclado.nextInt();
+                teclado.nextLine();
+            }
+
+            mesasOcupadas[posicion] = true;
+            meseros[posicion] = mesero;
+            personasMesa[posicion] = personas;
+
+            System.out.println("\nMesa ocupada correctamente.");
+        }
+    }
 
     public static void consultarMesas() {
-
-        System.out.println("\n=========== ESTADO DE MESAS ===========");
+        System.out.println("\n===== CONSULTA DE MESAS =====");
 
         for (int i = 0; i < TOTAL_MESAS; i++) {
-
             System.out.println("\nMesa " + (i + 1));
 
-            if (!ocupadas[i]) {
-
-                System.out.println("Estado: LIBRE");
-
-            } else {
-
-                System.out.println("Estado: OCUPADA");
+            if (mesasOcupadas[i] == true) {
+                System.out.println("Estado: Ocupada");
                 System.out.println("Mesero: " + meseros[i]);
-                System.out.println("Personas: " + personas[i]);
+                System.out.println("Personas: " + personasMesa[i]);
 
-                System.out.println("Productos solicitados:");
+                if (totalProductosMesa[i] == 0) {
+                    System.out.println("Todavía no hay productos en la comanda.");
+                } else {
+                    System.out.println("\nProductos solicitados:");
 
-                for (int j = 0; j < totalProductosMesa[i]; j++) {
+                    for (int j = 0; j < totalProductosMesa[i]; j++) {
+                        int posicionPlatillo = productosMesa[i][j];
 
-                    int producto = productosMesa[i][j];
+                        System.out.println(nombres[posicionPlatillo]);
+                        System.out.println("Cantidad: " + cantidadesMesa[i][j]);
+                        System.out.println("Importe: $" + (preciosComanda[i][j] * cantidadesMesa[i][j]));
+                    }
 
-                    System.out.println(
-                        nombres[producto] + " x"
-                        + cantidades[i][j]
-                        + " = $"
-                        + (preciosComanda[i][j] * cantidades[i][j])
-                    );
+                    System.out.println("Total consumido: $" + calcularTotalMesa(i));
                 }
-
-                System.out.println("Total actual: $" +
-                        calcularSubtotal(i));
+            } else {
+                System.out.println("Estado: Libre");
             }
         }
     }
-
-    // REGISTRAR COMANDA
 
     public static void registrarComanda() {
-
+        System.out.println("\n===== REGISTRAR COMANDA =====");
         consultarMesas();
 
-        System.out.print("\nSelecciona una mesa (1-6): ");
-        int mesa = sc.nextInt();
-        sc.nextLine();
+        System.out.print("\nSelecciona el número de mesa: ");
+        int numeroMesa = teclado.nextInt();
+        teclado.nextLine();
 
-        if (mesa < 1 || mesa > TOTAL_MESAS) {
-            System.out.println("Mesa incorrecta.");
-            return;
+        while (numeroMesa < 1 || numeroMesa > TOTAL_MESAS) {
+            System.err.print("Mesa no válida. Selecciona del 1 al 6: ");
+            numeroMesa = teclado.nextInt();
+            teclado.nextLine();
         }
 
-        int indice = mesa - 1;
+        int posicionMesa = numeroMesa - 1;
 
-        if (!ocupadas[indice]) {
-
-            System.out.println("\nMesa disponible.");
-
-            System.out.print("Nombre del mesero: ");
-            meseros[indice] = sc.nextLine();
-
-            System.out.print("Cantidad de personas (1-8): ");
-            personas[indice] = sc.nextInt();
-            sc.nextLine();
-
-            if (personas[indice] < 1 || personas[indice] > 8) {
-
-                System.out.println("Cantidad de personas incorrecta.");
-                return;
-            }
-
-            ocupadas[indice] = true;
-            totalProductosMesa[indice] = 0;
-
+        if (mesasOcupadas[posicionMesa] == false) {
+            System.err.println("No puedes registrar una comanda en una mesa libre.");
         } else {
+            String continuar = "S";
 
-            System.out.println("Agregando productos a la cuenta existente.");
-        }
+            while (continuar.equals("S") || continuar.equals("s")) {
+                if (totalProductosMesa[posicionMesa] >= MAX_PRODUCTOS_COMANDA) {
+                    System.err.println("La comanda alcanzó el límite de productos.");
+                    continuar = "N";
+                } else {
+                    consultarMenu();
 
-        int opcion = 1;
+                    System.out.print("\nIngresa la clave del platillo: ");
+                    String clave = teclado.nextLine();
 
-        while (opcion != 0) {
+                    int posicionPlatillo = -1;
 
-            mostrarMenu();
+                    for (int i = 0; i < totalPlatillos; i++) {
+                        if (claves[i].equals(clave)) {
+                            posicionPlatillo = i;
+                        }
+                    }
 
-            System.out.print("\nClave del producto (0 para terminar): ");
-            String clave = sc.nextLine();
+                    if (posicionPlatillo == -1) {
+                        System.err.println("No se encontró el platillo.");
+                    } else if (disponibles[posicionPlatillo] == false) {
+                        System.out.println("El platillo está agotado.");
+                    } else {
+                        System.out.print("Cantidad: ");
+                        int cantidad = teclado.nextInt();
+                        teclado.nextLine();
 
-            if (clave.equals("0")) {
-                break;
+                        while (cantidad <= 0) {
+                            System.out.print("La cantidad debe ser mayor a cero: ");
+                            cantidad = teclado.nextInt();
+                            teclado.nextLine();
+                        }
+
+                        int posicionProducto = totalProductosMesa[posicionMesa];
+                        productosMesa[posicionMesa][posicionProducto] = posicionPlatillo;
+                        cantidadesMesa[posicionMesa][posicionProducto] = cantidad;
+                        preciosComanda[posicionMesa][posicionProducto] = precios[posicionPlatillo];
+                        totalProductosMesa[posicionMesa]++;
+
+                        System.out.println("\nProducto agregado correctamente.");
+
+                        double importe = preciosComanda[posicionMesa][posicionProducto] * cantidad;
+                        System.out.println("Importe: $" + importe);
+
+                        System.out.println("Total de la mesa: $" + calcularTotalMesa(posicionMesa));
+                    }
+
+                    if (totalProductosMesa[posicionMesa] < MAX_PRODUCTOS_COMANDA) {
+                        System.out.print("\n¿Deseas agregar otro producto? (S/N): ");
+                        continuar = teclado.nextLine();
+                    } else {
+                        continuar = "N";
+                        System.err.println("Se alcanzó el límite de productos.");
+                    }
+                }
             }
-
-            int producto = buscarClave(clave);
-
-            if (producto == -1) {
-                System.out.println("Clave no encontrada.");
-                continue;
-            }
-
-            if (!disponibles[producto]) {
-                System.out.println("El producto esta agotado.");
-                continue;
-            }
-
-            if (totalProductosMesa[indice] >= MAX_PRODUCTOS_COMANDA) {
-                System.out.println("La comanda esta llena.");
-                break;
-            }
-
-            System.out.print("Cantidad: ");
-            int cantidad = sc.nextInt();
-            sc.nextLine();
-
-            if (cantidad <= 0) {
-                System.out.println("Cantidad incorrecta.");
-                continue;
-            }
-
-            int posicion = totalProductosMesa[indice];
-
-            productosMesa[indice][posicion] = producto;
-            cantidades[indice][posicion] = cantidad;
-            preciosComanda[indice][posicion] = precios[producto];
-
-            totalProductosMesa[indice]++;
-
-            System.out.println("Producto agregado correctamente.");
-            System.out.println("Total actual: $" +
-                    calcularSubtotal(indice));
-
-            System.out.print("Agregar otro producto? (1=Si, 0=No): ");
-            opcion = sc.nextInt();
-            sc.nextLine();
         }
     }
 
-    // CALCULAR SUBTOTAL
+    public static double calcularTotalMesa(int posicionMesa) {
+        double total = 0;
 
-    public static double calcularSubtotal(int mesa) {
-
-        double subtotal = 0;
-
-        for (int i = 0; i < totalProductosMesa[mesa]; i++) {
-
-            subtotal += preciosComanda[mesa][i]
-                    * cantidades[mesa][i];
+        for (int i = 0; i < totalProductosMesa[posicionMesa]; i++) {
+            total = total + (preciosComanda[posicionMesa][i] * cantidadesMesa[posicionMesa][i]);
         }
 
-        return subtotal;
+        return total;
     }
-
-    // CERRAR CUENTA
 
     public static void cerrarCuenta() {
-
+        System.out.println("\n===== CIERRE DE CUENTA =====");
         consultarMesas();
 
-        System.out.print("\nNumero de mesa a cerrar (1-6): ");
-        int mesa = sc.nextInt();
-        sc.nextLine();
+        System.out.print("\nSelecciona el número de mesa: ");
+        int numeroMesa = teclado.nextInt();
+        teclado.nextLine();
 
-        if (mesa < 1 || mesa > TOTAL_MESAS) {
-            System.out.println("Mesa incorrecta.");
-            return;
+        while (numeroMesa < 1 || numeroMesa > TOTAL_MESAS) {
+            System.err.print("Mesa no válida. Selecciona del 1 al 6: ");
+            numeroMesa = teclado.nextInt();
+            teclado.nextLine();
         }
 
-        int indice = mesa - 1;
+        int posicionMesa = numeroMesa - 1;
 
-        if (!ocupadas[indice]) {
-            System.out.println("La mesa esta libre.");
-            return;
-        }
+        if (mesasOcupadas[posicionMesa] == false) {
+            System.out.println("Esta mesa está libre.");
+        } else if (totalProductosMesa[posicionMesa] == 0) {
+            System.out.println("Está mesa no tiene productos registrados.");
+            System.out.println("No se puede cerrar la cuenta.");
+        } else {
+            System.out.println("\n===== TICKET =====");
+            System.out.println("Mesa: " + numeroMesa);
+            System.out.println("Mesero: " + meseros[posicionMesa]);
 
-        if (totalProductosMesa[indice] == 0) {
-            System.out.println("La mesa no tiene productos registrados.");
-            return;
-        }
+            for (int i = 0; i < totalProductosMesa[posicionMesa]; i++) {
+                int posicionPlatillo = productosMesa[posicionMesa][i];
+                System.out.println(nombres[posicionPlatillo]);
+                System.out.println(" | Cantidad: " + cantidadesMesa[posicionMesa][i]);
+                System.out.println(" | Importe: $" + (preciosComanda[posicionMesa][i] * cantidadesMesa[posicionMesa][i]));
+            }
 
-        double subtotal = calcularSubtotal(indice);
+            double subtotal = calcularTotalMesa(posicionMesa);
+            double iva = subtotal * 0.16;
 
-        double impuesto = subtotal * IVA;
+            System.out.println("\nSubtotal: $" + subtotal);
+            System.out.println("IVA (16%): $" + iva);
 
-        System.out.println("\n======= CIERRE DE CUENTA =======");
-        System.out.println("Mesa: " + mesa);
-        System.out.println("Mesero: " + meseros[indice]);
+            double porcentajePropina;
 
-        System.out.println("\nProductos:");
+            do {
+                System.out.println("\nPropina sugerida: 10%");
+                System.out.print("Ingresa el porcentaje de propina (0 a 30): ");
 
-        for (int i = 0; i < totalProductosMesa[indice]; i++) {
+                porcentajePropina = teclado.nextDouble();
+                teclado.nextLine();
 
-            int producto = productosMesa[indice][i];
+                if (porcentajePropina < 0 || porcentajePropina > 30) {
+                    System.out.println("El porcentaje debe estar entre 0 y 30.");
+                }
+            } while (porcentajePropina < 0 || porcentajePropina > 30);
 
-            double importe = preciosComanda[indice][i]
-                    * cantidades[indice][i];
+            double propina = subtotal * (porcentajePropina / 100);
+            double total = subtotal + iva + propina;
 
-            System.out.println(nombres[producto]
-                    + " x" + cantidades[indice][i]
-                    + " = $" + importe);
-        }
+            System.out.println("\nPropina: $" + propina);
+            System.out.println("--------------------------");
+            System.out.println("TOTAL A PAGAR: $" + total);
 
-        System.out.println("\nSubtotal: $" + subtotal);
-        System.out.println("IVA (16%): $" + impuesto);
+            System.out.print("\nDesea dividir la cuenta? (S/N): ");
+            String dividir = teclado.nextLine();
 
-        System.out.println("\nPropina sugerida (10%): $"
-                + (subtotal * 0.10));
+            if (dividir.equals("S") || dividir.equals("s")) {
+                double pagoPersona = total / personasMesa[posicionMesa];
 
-        System.out.print("Porcentaje de propina (0-30): ");
-        double porcentaje = sc.nextDouble();
-        sc.nextLine();
+                System.out.println("Personas: " + personasMesa[posicionMesa]);
+                System.out.println("Cada persona debe pagar: $" + pagoPersona);
+            }
 
-        if (porcentaje < 0 || porcentaje > 30) {
+            System.out.println("\n===== CUENTA CERRADA =====");
 
-            System.out.println("Porcentaje incorrecto.");
-            return;
-        }
-
-        double propina = subtotal * (porcentaje / 100);
-
-        double total = subtotal + impuesto + propina;
-
-        System.out.println("\n========== TICKET ==========");
-        System.out.println("RESTAURANTE EL CAPITAN");
-        System.out.println("Mesa: " + mesa);
-        System.out.println("Mesero: " + meseros[indice]);
-
-        System.out.println("\nSubtotal: $" + subtotal);
-        System.out.println("IVA: $" + impuesto);
-        System.out.println("Propina (" + porcentaje + "%): $" + propina);
-        System.out.println("----------------------------");
-        System.out.println("TOTAL: $" + total);
-
-        System.out.println("\nPersonas: " + personas[indice]);
-        System.out.println("Total por persona: $"
-                + (total / personas[indice]));
-
-        System.out.println("============================");
-
-        System.out.println("Confirmar cierre de cuenta? (1=Si, 2=No): ");
-        int confirmar = sc.nextInt();
-        sc.nextLine();
-
-        if (confirmar == 1) {
-
-            ventasTotales += subtotal + impuesto;
-            propinasTotales += propina;
             cuentasCerradas++;
+            ventasTotales = ventasTotales + subtotal + iva;
+            propinasTotales = propinasTotales + propina;
 
-            ocupadas[indice] = false;
-            meseros[indice] = "";
-            personas[indice] = 0;
-            totalProductosMesa[indice] = 0;
+            mesasOcupadas[posicionMesa] = false;
+            meseros[posicionMesa] = "";
+            personasMesa[posicionMesa] = 0;
+            totalProductosMesa[posicionMesa] = 0;
 
-            System.out.println("Cuenta cerrada correctamente.");
-            System.out.println("Mesa disponible.");
-
-        } else {
-
-            System.out.println("Se cancelo el cierre.");
-        }
-    }
-
-    // SALIR Y MOSTRAR ESTADISTICAS
-
-    public static void salirSistema() {
-
-        System.out.print("\nDeseas salir del sistema? (1=Si, 2=No): ");
-        int confirmar = sc.nextInt();
-        sc.nextLine();
-
-        if (confirmar == 1) {
-
-            System.out.println("\n======= ESTADISTICAS =======");
-
-            System.out.println("Cuentas cerradas: "
-                    + cuentasCerradas);
-
-            System.out.println("Ventas totales: $"
-                    + ventasTotales);
-
-            System.out.println("Propinas recibidas: $"
-                    + propinasTotales);
-
-            System.out.println("============================");
-
-            System.out.println("Gracias por utilizar El Capitan.");
-
-        } else {
-
-            System.out.println("Regresando al menu principal.");
+            System.out.println("La mesa " + numeroMesa + " ahora esta libre.");
         }
     }
 }
